@@ -13,8 +13,12 @@ from typing import Optional
 
 SECRET_NAME = "fish_audio_key"
 DEFAULT_BASE_URL = "https://api.fish.audio"
+DEFAULT_MODEL = "s3-pro-free"  # owner decision: nothing is billed until a paid model is chosen
 
-MODELS = ("s2.1-pro", "s2.1-pro-free", "s2-pro", "drama-3")
+# s3-pro-free is the same model as s3-pro at $0 (fair use); it replaces s2.1-pro-free, which Fish still accepts.
+MODELS = ("s3-pro", "s3-pro-free", "drama-3", "s2.1-pro", "s2.1-pro-free", "s2-pro")
+# Accepted by S3 Pro but without effect on its audio: the service sets the sampling and the chunking itself.
+S3_IGNORED = ("temperature", "top_p", "repetition_penalty", "chunk_length", "min_chunk_length")
 FORMATS = ("wav", "pcm", "mp3", "opus")
 MP3_BITRATES = (64, 128, 192)
 LATENCIES = ("normal", "balanced")
@@ -45,6 +49,10 @@ _KEYS = {
     "condition_on_previous_chunks": ("tts.fish.condition_on_previous_chunks", "FISH_TTS_CONDITION_ON_PREVIOUS"),
     "early_stop_threshold": ("tts.fish.early_stop_threshold", "FISH_TTS_EARLY_STOP_THRESHOLD"),
 }
+
+
+def is_s3(model: Optional[str]) -> bool:
+    return (model or "").startswith("s3-")
 
 
 def store_key(name: str) -> str:
@@ -145,9 +153,9 @@ def load_config() -> FishConfig:
         chunk = max(100, min(300, chunk))
     return FishConfig(
         base_url=(_raw("base_url") or DEFAULT_BASE_URL).rstrip("/"),
-        # Unknown names pass through: Fish falls back to s2.1-pro by itself, and
+        # Unknown names pass through: Fish falls back to s3-pro by itself, and
         # new models (drama-3 arrived in Oct 2026) should not need a code change.
-        model=_raw("model") or "s2.1-pro",
+        model=_raw("model") or DEFAULT_MODEL,
         format=fmt,
         sample_rate=max(8000, min(96000, _num(_raw("sample_rate"), int, 44100))),
         mp3_bitrate=bitrate,

@@ -31,9 +31,9 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
-from . import client
+from . import client, pronounce
 from . import library as voice_library
-from .config import FishConfig, load_config, resolve_api_key, setting_source
+from .config import S3_IGNORED, FishConfig, is_s3, load_config, resolve_api_key, setting_source
 from .story import Chunk, Draft, effective_config, model_for, spoken_and_effect
 from .story import check_request as story_check
 
@@ -434,6 +434,7 @@ class _RenderRequest:
     speakers: tuple[str, ...]
     model: str = ""  # the Fish model this call is made with (every line in it shares it)
     effect: str = ""  # the voice effect put on this call's audio ("" = none); every line in it shares it
+    notes: tuple[str, ...] = ()  # what Preview should say about this call
 
 
 def _voice_for(chunk: Chunk, draft: Draft, default: Optional[str]) -> Optional[str]:
@@ -449,10 +450,16 @@ def _speaker_key(chunk: Chunk, voice: Optional[str]) -> str:
 
 def _request_for_group(items: list[tuple[int, Chunk]], draft: Draft, cfg: FishConfig,
                        default: Optional[str]) -> _RenderRequest:
-    from services.pronunciation import apply_for_render
+    def spoken(chunk: Chunk) -> str:  # effect tags out; the pronunciation dictionary is applied to the whole call in ``compiled``
+        return spoken_and_effect(chunk, draft)[0].strip()
 
-    def spoken(chunk: Chunk) -> str:  # effect tags out, then the pronunciation dictionary, as for every other way of speaking a line
-        return apply_for_render(spoken_and_effect(chunk, draft)[0].strip(), draft.settings.language)
+    def compiled(text: str, reference_id) -> tuple[dict, tuple[str, ...]]:
+        # "Send only the basics" promises no extra fields, so there the dictionary is written into the text.
+        text, dictionary, notes = pronounce.for_request(text, draft.settings.language, model, native=not cfg.minimal_request)
+        body = client.build_body(text, cfg, reference_id=reference_id, speed=draft.settings.speed)
+        if dictionary:
+            body["pronunciation_dictionary"] = dictionary
+        return body, tuple(notes)
 
     model = model_for(items[0][1], draft, cfg.model)
     effect = spoken_and_effect(items[0][1], draft)[1] or ""
@@ -466,8 +473,8 @@ def _request_for_group(items: list[tuple[int, Chunk]], draft: Draft, cfg: FishCo
 
     if len(identities) == 1:
         text = "\n".join(spoken(chunk) for _, chunk in items)
-        body = client.build_body(text, cfg, reference_id=voices[0], speed=draft.settings.speed)
-        return _RenderRequest(tuple(items), body, "single", voices, speakers, model, effect)
+        body, notes = compiled(text, voices[0])
+        return _RenderRequest(tuple(items), body, "single", voices, speakers, model, effect, notes)
 
     missing = next((index for (index, _), voice in zip(items, voices) if not voice), None)
     if missing is not None:
@@ -481,8 +488,8 @@ def _request_for_group(items: list[tuple[int, Chunk]], draft: Draft, cfg: FishCo
         for (_, chunk), speaker, voice in zip(items, speakers, voices)
     )
     reference_ids = [voice for _, voice in identities if voice is not None]
-    body = client.build_body(tagged, cfg, reference_id=reference_ids, speed=draft.settings.speed)
-    return _RenderRequest(tuple(items), body, "multi", voices, speakers, model, effect)
+    body, notes = compiled(tagged, reference_ids)
+    return _RenderRequest(tuple(items), body, "multi", voices, speakers, model, effect, notes)
 
 
 def _render_requests(draft: Draft, cfg: FishConfig,
@@ -605,9 +612,12 @@ def preview(draft: Draft, *, chunk_ids: Optional[list[str]] = None, limit: int =
         index, chunk = request.items[0]
         body = request.body
         issues = story_check(body)
-        notes = []
+        notes = list(request.notes)
         if not any(request.voices):
             notes.append("No voice set: Fish will use its default voice.")
+        ignored = [name for name in S3_IGNORED if name in body]
+        if ignored and is_s3(request.model or cfg.model):
+            notes.append(f"S3 Pro sets these itself, so they do not change the audio: {', '.join(ignored)}.")
         problems += len(request.items) if issues else 0
         rows.append({"extras": sorted(set(body) - MINIMAL_FIELDS),
                      "index": index, "indices": [i for i, _ in request.items],
@@ -1078,11 +1088,14 @@ def _run(job: dict, requests: list[_RenderRequest], draft: Draft, cfg: FishConfi
         }
         try:
             raw = client.synthesize(body, api_key=api_key, cfg=dataclasses.replace(cfg, model=request.model or cfg.model), meta=meta)
+            audio = _audio_info(raw, cfg.format, cfg)
+            if audio and not audio["duration_s"]:
+                # S3 Pro answers 200 with a header-only file for text with nothing to read (e.g. "..."): not a finished line.
+                raise client.FishAPIError(200, "Fish returned no speech: this line has nothing to read aloud.")
             name = _request_audio_name(request, draft, ext)
             raw_name = name
             with open(os.path.join(job["out_dir"], name), "wb") as fh:
                 fh.write(raw)
-            audio = _audio_info(raw, cfg.format, cfg)
             effect_error = None
             if request.effect:
                 name, raw, audio, effect_error = _apply_effect(job, request, draft, cfg, name, raw, audio)

@@ -3470,7 +3470,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "dots-tts":      "git clone rednote-hilab/dots.tts + set OMNIVOICE_DOTS_TTS_DIR  (own venv, transformers==4.57; 2B, ~9 GB weights; CUDA/CPU, Linux/macOS only — no Windows; Apache-2.0)",
     "confucius4-tts":"git clone netease-youdao/Confucius4-TTS + set OMNIVOICE_CONFUCIUS4_TTS_DIR  (own Python 3.10 venv; 14-lang cross-lingual zero-shot clone; ~5 GB weights auto-download; CUDA/ROCm/XPU/NPU/CPU, no MPS; Apache-2.0)",
     "qwen3-narrator": "Own venv (uv, Python 3.11): torch 2.8.0+cu128, transformers==5.15.1, faster-qwen3-tts==0.5.4; set OMNIVOICE_QWEN3_NARRATOR_PYTHON and OMNIVOICE_QWEN3_NARRATOR_CKPT (fine-tuned checkpoint folder); NVIDIA GPU, about 4.7 GiB VRAM",
-    "fish-audio":   "Cloud API, no install: set FISH_API_KEY (or store a key in Settings). Text you synthesize is sent to Fish Audio. Models s2.1-pro / s2-pro / drama-3; default lossless WAV 44.1 kHz.",
+    "fish-audio":   "Cloud API, no install: set FISH_API_KEY (or store a key in Settings). Text you synthesize is sent to Fish Audio. Models s3-pro / drama-3 / s2.1-pro / s2-pro; default lossless WAV 44.1 kHz.",
     "audiocpp":     "download the matching audio.cpp v0.7.4 prebuilt + set OMNIVOICE_AUDIOCPP_BIN, then explicitly install Breeze-TTS-2 in Model Catalogue → Models  (native CPU/Vulkan/CUDA/Metal GGUF server, no Python; en+zh clone+design; ~4.73 GiB; weights research/non-commercial only)",
 }
 

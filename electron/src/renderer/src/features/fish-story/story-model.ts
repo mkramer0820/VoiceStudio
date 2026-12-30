@@ -54,7 +54,9 @@ export interface StoryDraft {
 }
 
 /** The Fish models the board offers (Fish adds models without a code change: type any id in Settings -> Models). */
-export const FISH_MODELS = ['s2.1-pro', 's2.1-pro-free', 's2-pro', 'drama-3'];
+export const FISH_MODELS = ['s3-pro', 's3-pro-free', 'drama-3', 's2.1-pro', 's2.1-pro-free', 's2-pro'];
+/** Used when neither the story nor Settings names a model; mirrors fish_api/config.py DEFAULT_MODEL. */
+export const DEFAULT_FISH_MODEL = 's3-pro-free';
 /** cast_models key for lines without a character tag; mirrors engines/fish_api/story.py NARRATOR_KEY. */
 export const NARRATOR_KEY = '__narrator__';
 

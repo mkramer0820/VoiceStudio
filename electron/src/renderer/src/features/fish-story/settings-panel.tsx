@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { FISH_MODELS, type StorySettings } from './story-model';
+import { DEFAULT_FISH_MODEL, FISH_MODELS, type StorySettings } from './story-model';
 import type { FishDefaults } from './use-fish-story';
 
 const MODELS = FISH_MODELS;
@@ -254,7 +254,7 @@ export function SettingsPanel({
               value={settings.model ?? ''}
               onChange={(e) => stage({ model: e.target.value || null })}
             >
-              <option value="">{t('fishStory.inherit', { value: defaults?.model ?? 's2.1-pro' })}</option>
+              <option value="">{t('fishStory.inherit', { value: defaults?.model ?? DEFAULT_FISH_MODEL })}</option>
               {MODELS.map((m) => (
                 <option key={m} value={m}>
                   {m}
@@ -330,6 +330,9 @@ export function SettingsPanel({
         disabled={settings.minimal_request === true}
         note={t('fishStory.minimal_ignores')}
       >
+        {(settings.model ?? defaults?.model ?? DEFAULT_FISH_MODEL).startsWith('s3-') && (
+          <p className="text-[11px] leading-snug text-muted-foreground">{t('fishStory.s3_tuning_note')}</p>
+        )}
         <Field label={t('fishStory.latency')} hint={t('fishStory.latency_hint')}>
           {(id) => (
             <select

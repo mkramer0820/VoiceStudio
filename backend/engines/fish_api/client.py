@@ -35,7 +35,7 @@ class FishAPIError(RuntimeError):
 _FRIENDLY = {
     400: "Fish Audio rejected the request ({m}). Check the model, voice id and format.",
     401: "Fish Audio rejected the API key. Re-enter it in Settings or FISH_API_KEY.",
-    402: "Fish Audio account is out of credits ({m}). Top up billing or try model s2.1-pro-free.",
+    402: "Fish Audio account is out of credits ({m}). Top up billing or try model s3-pro-free.",
     403: "This Fish Audio key lacks permission for that resource ({m}).",
     404: "Fish Audio could not find that model or voice ({m}).",
     429: "Fish Audio rate/concurrency limit hit ({m}). Lower FISH_TTS_MAX_CONCURRENCY.",

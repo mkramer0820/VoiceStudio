@@ -52,7 +52,7 @@ def test_available_with_key_does_not_probe(monkeypatch):
 
 def test_defaults_favour_lossless_quality():
     cfg = load_config()
-    assert (cfg.format, cfg.sample_rate, cfg.latency, cfg.model) == ("wav", 44100, "normal", "s2.1-pro")
+    assert (cfg.format, cfg.sample_rate, cfg.latency, cfg.model) == ("wav", 44100, "normal", "s3-pro-free")
     assert cfg.archive_masters is True
     body = client.build_body("hi", cfg)
     assert body["format"] == "wav" and body["sample_rate"] == 44100
@@ -64,6 +64,22 @@ def test_mp3_192_is_configurable(monkeypatch):
     monkeypatch.setenv("FISH_TTS_MP3_BITRATE", "192")
     body = client.build_body("hi", load_config())
     assert body["format"] == "mp3" and body["mp3_bitrate"] == 192
+
+
+@pytest.mark.parametrize("model", ["s3-pro", "s3-pro-free"])
+def test_s3_models_are_listed_and_sent_exactly(monkeypatch, model):
+    from engines.fish_api.config import MODELS
+
+    seen = {}
+
+    def handler(request: httpx.Request):
+        seen["model"] = request.headers["model"]
+        return httpx.Response(200, content=_wav_bytes())
+
+    monkeypatch.setenv("FISH_TTS_MODEL", model)
+    cfg = load_config()
+    client.synthesize(client.build_body("hello", cfg), api_key="k", cfg=cfg, transport=_transport(handler))
+    assert model in MODELS and seen["model"] == model  # a misspelt name would silently fall back at Fish
 
 
 def test_request_shape_and_model_header(monkeypatch):

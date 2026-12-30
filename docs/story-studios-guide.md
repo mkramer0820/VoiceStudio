@@ -71,11 +71,11 @@ An effect is an ffmpeg recipe applied to a finished line.
 Fish Story sends your text to Fish Audio, so it needs the key from **Settings → Credentials**. **Tags** (the Tags and cast dialog) holds the narrator and the characters:
 
 - **Narrator (default voice)** and **Narrator model**: for example voice `Narrator` on model `s2.1-pro`.
-- Under **Characters**, each `[Name]` has a voice and a **Model** (for example `drama-3`). Empty follows the story's model (**Settings panel → Model**).
+- Under **Characters**, each `[Name]` has a voice and a **Model** (for example `drama-3` or `s3-pro`; `s3-pro-free` is the $0 test tier). Empty follows the story's model (**Settings panel → Model**).
 - A line can carry its own model in the draft file; there is no per-line picker yet.
 - **Voice effects work here too.** Write `{Internal}` anywhere in a line (the board keeps showing it): the tag is removed from the text sent to Fish, and when that line's audio comes back the effect is put on it. Fish's own `[tags]` such as `[whispering]` are sent exactly as written. The narrator and each character also have an **effect** choice in **Tags**, and **Voice effects** (next to Tags) is the same effect manager as in Qwen story, so your own recipes work in both. The returned file is kept untouched in `<story>/dry/<run>/` (next to the run folder, not inside it), the processed file is a `.wav`, and `manifest.json` records each line's text (with the tag) and its effect. One Fish call returns one file, so lines with a different effect go in separate calls. Effects need wav, mp3 or opus output (not raw pcm); if one fails the Fish audio stays as the line and the reason is in the manifest and log.
 - **One Fish call has one model.** In multi-speaker mode, lines for different models are sent as separate calls; **Preview requests** lists every call with its model (and shows the first as a `curl` command), and the render log and manifest record it. Nothing is sent until you confirm the render.
-- Fish Story and the Qwen pages share one **Pronunciation dictionary** (Settings → Pronunciation); `[[word|respelling]]` works inline in both.
+- Fish Story and the Qwen pages share one **Pronunciation dictionary** (Settings → Pronunciation); `[[word|respelling]]` works inline in both. In Fish Story it has its own button on the board and is sent as Fish's pronunciation dictionary, where CMU phoneme entries work too (IPA on `drama-3` only).
 
 ### Fixing one line of a finished run (replace in place)
 

@@ -122,7 +122,7 @@ def test_run_log_and_manifest_tell_the_story(monkeypatch):
     assert manifest["status"] == "done" and manifest["audio_seconds"] == pytest.approx(0.6, abs=0.05)
     assert manifest["chunks"][0]["text"] == "Hello there." and manifest["chunks"][0]["speaker"] == "Shadow"
     settings = json.load(open(os.path.join(job["out_dir"], "settings.json"), encoding="utf-8"))
-    assert settings["model"] == "s2.1-pro" and settings["format"] == "wav" and settings["default_voice"] == "vnar"
+    assert settings["model"] == "s3-pro-free" and settings["format"] == "wav" and settings["default_voice"] == "vnar"
     assert "base_url" not in settings
 
 
@@ -277,7 +277,7 @@ def test_preview_shows_the_exact_requests_without_any_network_or_files(monkeypat
     assert first["body"]["reference_id"] == "vsh" and first["body"]["prosody"] == {"speed": 1.2, "normalize_loudness": True}
     assert first["body"]["repetition_penalty"] == 1.1 and first["body"]["max_new_tokens"] == 512
     assert first["file"] == "001_Shadow_sun_2.wav"
-    assert out["headers"]["model"] == "s2.1-pro" and out["headers"]["Authorization"] == "Bearer <hidden>"
+    assert out["headers"]["model"] == "s3-pro-free" and out["headers"]["Authorization"] == "Bearer <hidden>"
     assert "sk-super-secret" not in json.dumps(out) and "$FISH_API_KEY" in out["curl"]
     assert not os.path.exists(story_jobs.default_output_root())  # nothing was created
 
@@ -624,3 +624,34 @@ def test_the_effect_of_a_finished_line_can_be_added_changed_and_removed_without_
     back = story_jobs.reapply_effects(job["id"], board, ["c"])
     line = next(c for c in back["chunks"] if c["id"] == "c")
     assert line["effect"] is None and line["sha256"] == original["sha256"] and line["file"] == original["file"]
+
+
+# ── S3 Pro ───────────────────────────────────────────────────────────────
+def test_s3_pro_renders_single_and_multi_speaker_calls(monkeypatch):
+    sent = []
+
+    def fake(body, *, cfg, **_):
+        sent.append((cfg.model, body["reference_id"]))
+        return _wav()
+
+    monkeypatch.setattr(client, "synthesize", fake)
+    d = _draft(request_mode="multi", model="s3-pro-free")
+    assert story.plan(d)["warnings"] == []
+    assert _wait(story_jobs.start_render(d)["id"])["status"] == "done"
+    assert sent == [("s3-pro-free", ["vsh", "vnar", "vsn"])]
+
+
+def test_preview_says_which_tuning_s3_pro_ignores():
+    d = _draft(model="s3-pro", temperature=0.5, chunk_length=200)
+    assert all("temperature, chunk_length" in r["notes"][0] for r in story_jobs.preview(d)["requests"])
+    d.settings.model = "s2.1-pro"
+    assert all(r["notes"] == [] for r in story_jobs.preview(d)["requests"])
+
+
+def test_a_response_without_speech_is_a_failed_line_not_a_done_one(monkeypatch):
+    monkeypatch.setattr(client, "synthesize",
+                        lambda body, **_: _wav(seconds=0) if body["text"] == "Run!" else _wav())
+    job = _wait(story_jobs.start_render(_draft(model="s3-pro"))["id"])
+    last = next(c for c in job["chunks"] if c["id"] == "c")
+    assert job["status"] == "partial" and job["done"] == 2
+    assert last["status"] == "failed" and "no speech" in last["error"]

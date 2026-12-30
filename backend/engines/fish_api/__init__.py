@@ -37,10 +37,10 @@ _EXT = {"wav": "wav", "pcm": "pcm", "mp3": "mp3", "opus": "opus"}
 
 
 class FishAudioBackend(TTSBackend):
-    """Fish Audio cloud TTS (s2.1-pro, s2-pro, drama-3). Preset/saved voices by id."""
+    """Fish Audio cloud TTS (s3-pro, drama-3, s2.1-pro, s2-pro). Preset/saved voices by id."""
 
     id = "fish-audio"
-    display_name = "Fish Audio (cloud API, s2.1-pro / s2-pro / drama-3)"
+    display_name = "Fish Audio (cloud API, s3-pro / drama-3 / s2.1-pro / s2-pro)"
     # No local model: never claim a GPU, never needs VRAM.
     gpu_compat = ("cpu",)
     min_vram_gb = 0.0

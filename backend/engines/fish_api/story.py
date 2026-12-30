@@ -91,6 +91,19 @@ class _Prosody(BaseModel):
     normalize_loudness: Optional[bool] = None
 
 
+class _PronunciationItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: str = Field(..., min_length=1, max_length=256)
+    value: str = Field(..., min_length=1, max_length=1024)
+    type: Literal["phoneme", "alias"] = "phoneme"
+    case_sensitive: bool = False
+
+
+class _PronunciationDictionary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[_PronunciationItem] = Field(..., max_length=5000)
+
+
 class TTSRequest(BaseModel):
     """The JSON body of ``POST /v1/tts``. ``extra="forbid"`` catches a misspelt field."""
 
@@ -115,6 +128,7 @@ class TTSRequest(BaseModel):
     condition_on_previous_chunks: Optional[bool] = None
     early_stop_threshold: Optional[float] = Field(None, ge=0.0, le=1.0)
     prosody: Optional[_Prosody] = None
+    pronunciation_dictionary: Optional[list[_PronunciationDictionary]] = Field(None, max_length=3)
     language: Optional[str] = Field(None, max_length=35, pattern=r"^[A-Za-z0-9_-]+$")
 
 

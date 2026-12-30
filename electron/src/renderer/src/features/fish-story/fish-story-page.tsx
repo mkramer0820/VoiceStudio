@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  BookAIcon,
   CheckCheckIcon,
   CloudDownloadIcon,
   CloudIcon,
@@ -23,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { SettingsActionError } from '@/features/settings/settings-action-error';
 import { ChunkList } from './chunk-list';
 import { JobsDialog, useRunningJobs } from './jobs-dialog';
+import { PronunciationDialog } from './pronunciation-dialog';
 import { RenderPanel } from './render-panel';
 import { SettingsPanel } from './settings-panel';
 import { TagsDialog } from './tags-dialog';
@@ -30,6 +32,7 @@ import { EffectsDialog } from '../qwen-story/effects-dialog';
 import { FishLinePicker } from './fish-line-picker';
 import { VoicesDialog } from './voices-dialog';
 import {
+  DEFAULT_FISH_MODEL,
   applyVoice,
   idsBetween,
   idsInRange,
@@ -67,6 +70,7 @@ export function FishStoryPage() {
   const [showImport, setShowImport] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [effectsOpen, setEffectsOpen] = useState(false);
+  const [pronunciationOpen, setPronunciationOpen] = useState(false);
   const [jobsOpen, setJobsOpen] = useState(false);
   const [voicesOpen, setVoicesOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -189,6 +193,7 @@ export function FishStoryPage() {
       />
 
       <EffectsDialog open={effectsOpen} onOpenChange={setEffectsOpen} renderSamples={(pick) => <FishLinePicker onPick={pick} />} />
+      <PronunciationDialog open={pronunciationOpen} onOpenChange={setPronunciationOpen} />
       <TagsDialog
         open={tagsOpen}
         onOpenChange={setTagsOpen}
@@ -197,7 +202,7 @@ export function FishStoryPage() {
         cast={draft.cast}
         castModels={draft.cast_models ?? {}}
         castEffects={draft.cast_effects ?? {}}
-        defaultModel={draft.settings.model ?? story.defaults?.model ?? 's2.1-pro'}
+        defaultModel={draft.settings.model ?? story.defaults?.model ?? DEFAULT_FISH_MODEL}
         narrator={draft.settings.default_voice ?? null}
         inheritedNarrator={story.defaults?.reference_id ?? null}
         onChunks={(next) => setChunks(next)}
@@ -251,6 +256,9 @@ export function FishStoryPage() {
               </Button>
               <Button variant="outline" size="sm" onClick={() => setEffectsOpen(true)}>
                 <WandSparklesIcon /> {t('qwenStory.effects_open')}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setPronunciationOpen(true)}>
+                <BookAIcon /> {t('pronunciation.title')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setVoicesOpen(true)}>
                 <UsersRoundIcon /> {t('fishStory.more_voices')}

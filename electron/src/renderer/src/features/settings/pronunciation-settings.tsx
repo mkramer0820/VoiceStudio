@@ -34,6 +34,8 @@ interface PronunciationEntry {
 interface TestResult {
   substituted: string;
   changed: boolean;
+  /** IPA/CMU entries for this language: only Fish Story speaks them, so the text below does not change. */
+  inert_entries?: { term: string; type: string }[];
 }
 
 interface ImportPayload {
@@ -194,6 +196,11 @@ export function PronunciationSettings() {
   const globalPreviewHidesScoped =
     testLanguage === '*' &&
     rows.some((entry) => entry.enabled && (entry.scope || entry.language) !== '*');
+
+  const spokenSample = testText.toLowerCase();
+  const fishOnly = (testResult?.inert_entries ?? [])
+    .map((entry) => entry.term)
+    .filter((entryTerm) => spokenSample.includes(entryTerm.toLowerCase()));
 
   return (
     <SettingsSection icon={BookAIcon} title={t('pronunciation.title')}>
@@ -358,7 +365,12 @@ export function PronunciationSettings() {
               <strong className="text-foreground">{testResult.substituted}</strong>
             </>
           ) : (
-            t('pronunciation.test_nochange')
+            fishOnly.length === 0 && t('pronunciation.test_nochange')
+          )}
+          {fishOnly.length > 0 && (
+            <span className="block">
+              {t('pronunciation.test_fish_only', { terms: fishOnly.join(', ') })}
+            </span>
           )}
         </p>
       )}
